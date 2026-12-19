@@ -1,0 +1,15 @@
+# Target service repositories (managed in their own Git repos)
+microservices/
+repos/
+
+# Migration runtime artifacts & build outputs
+coexistence-fixtures/
+**/target/
+__pycache__/
+*.py[cod]
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.iml

@@ -1,0 +1,2 @@
+include:
+  - microservices/docker-compose.yml
