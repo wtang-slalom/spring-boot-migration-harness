@@ -1,2 +1,4 @@
+name: employee-microservices
+
 include:
   - microservices/docker-compose.yml
