@@ -1,8 +1,8 @@
 {
   "env": {
     "SDKMAN_DIR": "$HOME/.sdkman",
-    "JAVA_8_HOME": "$HOME/.sdkman/candidates/java/8.0.432-tem",
-    "JAVA_21_HOME": "$HOME/.sdkman/candidates/java/21.0.5-tem",
-    "PATH": "$HOME/.sdkman/candidates/java/21.0.5-tem/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    "JAVA_8_HOME": "$HOME/.sdkman/candidates/java/8.514.1.1-amzn",
+    "JAVA_21_HOME": "$HOME/.sdkman/candidates/java/21.0.13.1+2-tem",
+    "PATH": "$HOME/.sdkman/candidates/java/21.0.13.1+2-tem/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
   }
 }

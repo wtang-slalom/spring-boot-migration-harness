@@ -2,8 +2,7 @@
 microservices/
 repos/
 
-# Migration runtime artifacts & build outputs
-coexistence-fixtures/
+# Migration build outputs
 **/target/
 __pycache__/
 *.py[cod]
