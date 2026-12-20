@@ -1,0 +1,54 @@
+# Batch 3 Mixed-Fleet Smoke Test Output (2026-12-19)
+# SB 4.0.11 / JDK 21 (5) + openzipkin/zipkin (1): eureka-server, config-server, employee-rating, employee-details, employee-salary, zipkin-server
+# SB 1.5.7 / JDK 8  (2): composite-service (BFF), turbine-server
+
+==========================================================
+ 1. Support Services Health & Config Checks
+==========================================================
+  [PASS] Config Server properties (http://localhost:8888/employee-details/default)
+  [PASS] Zipkin Server health (http://localhost:9411)
+  [PASS] Turbine Server health (http://localhost:8989)
+
+==========================================================
+ 2. Eureka Service Registration Check
+==========================================================
+  [PASS] Eureka registered EMPLOYEE-DETAILS
+  [PASS] Eureka registered EMPLOYEE-SALARY
+  [PASS] Eureka registered EMPLOYEE-RATING
+  [PASS] Eureka registered COMPOSITE-SERVICE
+
+==========================================================
+ 3. Core REST Endpoints & Config @RefreshScope
+==========================================================
+  [PASS] Employee-Details health (http://localhost:1111)
+  [PASS] Employee-Salary health (http://localhost:2222)
+  [PASS] Employee-Rating health (http://localhost:3333)
+  [PASS] Composite-Service health (http://localhost:1234)
+  [PASS] GET /employees (http://localhost:1111/employees)
+  [PASS] GET /employees/1 (http://localhost:1111/employees/1)
+  [PASS] GET /employees/67 (@RefreshScope) (http://localhost:1111/employees/67)
+  [PASS] GET /salaries (http://localhost:2222/salaries)
+  [PASS] GET /salary/1 (http://localhost:2222/salary/1)
+  [PASS] GET /ratings (http://localhost:3333/ratings)
+  [PASS] GET /ratings/1 (http://localhost:3333/ratings/1)
+
+==========================================================
+ 4. Circuit Breaker Fallback Contracts
+==========================================================
+  [PASS] Employee fallback (/employees/999) (http://localhost:1111/employees/999)
+  [PASS] Salary fallback (/salary/999) (http://localhost:2222/salary/999)
+  [PASS] Rating fallback (/ratings/999) (http://localhost:3333/ratings/999)
+
+==========================================================
+ 5. Composite Aggregator & Zipkin Distributed Tracing
+==========================================================
+  [PASS] Composite mashup (/composite/1) (http://localhost:1234/composite/1)
+  [PASS] Zipkin trace trigger (/zipkin-test) (http://localhost:1234/zipkin-test)
+  [PASS] Zipkin recorded spans from composite-service
+  [PASS] Zipkin recorded spans from employee-details
+  [PASS] Zipkin recorded spans from employee-salary
+  [PASS] Zipkin recorded spans from employee-rating
+
+==========================================================
+ Summary: 27 passed, 0 failed
+==========================================================

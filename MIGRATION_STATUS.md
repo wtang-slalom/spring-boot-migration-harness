@@ -11,43 +11,46 @@
 | Wave / Batch | Module | Current Boot / JDK | Container Image | Unit Tests (JUnit 5) | Coexistence Smoke Gate | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Phase 0.5** | `coexistence-fixtures/` | SB `1.5.7` / JDK `8` baselines | — | 16 wire fixtures captured | `27/27 PASS` (`migration-batch-0-sb15-baseline`) | **DONE** |
-| **Wave 0** | `wave0-starter-template` (`company-boot4-coexistence-starter`) | **SB `4.0.11` / JDK `21`** | Maven library (`1.0.0`) | `4/4 PASS` | Installed to `~/.m2` (incl. Zipkin v1 bridge) | **DONE** |
+| **Wave 0** | `wave0-starter-template` (`company-boot4-coexistence-starter`) | **SB `4.0.11` / JDK `21`** | Maven library (`1.0.0`) | `4/4 PASS` | Installed to `~/.m2` | **DONE** |
 | **Batch 1** | `support-services/eureka-server` | **SB `4.0.11` / JDK `21`** | `local/eureka-server:sb4` (`ubi9`) | `2/2 PASS` | `27/27 PASS` (`migration-batch-1-support-sb4`) | **DONE** |
 | **Batch 1** | `support-services/config-service` | **SB `4.0.11` / JDK `21`** | `local/config-server:sb4` (`ubi9`) | `2/2 PASS` | `27/27 PASS` (`migration-batch-1-support-sb4`) | **DONE** |
 | **Batch 2** | `core-services/Employee-Ratings` | **SB `4.0.11` / JDK `21`** | `local/rating-service:sb4` (`ubi9`) | `4/4 PASS` | `27/27 PASS` (`migration-batch-2-core-sb4`) | **DONE** |
 | **Batch 2** | `core-services/Employee-Details` | **SB `4.0.11` / JDK `21`** | `local/employee-service:sb4` (`ubi9`) | `4/4 PASS` | `27/27 PASS` (`migration-batch-2-core-sb4`) | **DONE** |
-| **Batch 3** | `core-services/Employee-Salaries` | SB `1.5.7` / JDK `8` | `local/salary-service:sb15` | Pending Batch 3 | Coexisting with SB 4 Batch 1+2 | **PENDING** |
-| **Batch 3** | `support-services/zipkin-service` | SB `1.5.7` / JDK `8` | `local/zipkin-server:sb15` -> `openzipkin/zipkin` | Replace in Batch 3 | Receiving v1 spans from both SB 1.5 & SB 4 | **PENDING** |
-| **Batch 4** | `core-services/Employee-Composite` | SB `1.5.7` / JDK `8` | `local/composite-service:sb15` | Pending Batch 4 | Calling SB 1.5 Salary + SB 4 Details & Rating | **PENDING** |
-| **Batch 4** | `support-services/turbine-service` | SB `1.5.7` / JDK `8` | `local/turbine-server:sb15` (retire in Batch 4) | Retire -> Actuator/Micrometer | Coexisting with SB 4 Batch 1+2 | **PENDING** |
+| **Batch 3** | `core-services/Employee-Salaries` | **SB `4.0.11` / JDK `21`** | `local/salary-service:sb4` (`ubi9`) | `4/4 PASS` | `27/27 PASS` (`migration-batch-3-salary-zipkin-sb4`) | **DONE** |
+| **Batch 3** | `support-services/zipkin-service` | **Replaced by `openzipkin/zipkin`** | `openzipkin/zipkin:latest` | Built-in `docker-healthcheck` | `27/27 PASS` (ingests v1 Sleuth & v2 Micrometer) | **DONE** |
+| **Batch 4** | `core-services/Employee-Composite` | SB `1.5.7` / JDK `8` | `local/composite-service:sb15` | Pending Batch 4 | SB 1.5 BFF calling all 3 SB 4.0 core backends | **PENDING** |
+| **Batch 4** | `support-services/turbine-service` | SB `1.5.7` / JDK `8` | `local/turbine-server:sb15` (retire in Batch 4) | Retire -> Actuator/Micrometer | Coexisting with SB 4 Batch 1–3 | **PENDING** |
 
 ---
 
 ## Batch 1 Verification Evidence (`migration-batch-1-support-sb4`)
-
 - **JUnit 5 Tests**: `wave0-starter-template` (`3/3`), `eureka-server` (`2/2`), `config-service` (`2/2`).
 - **Live Mixed-Fleet Smoke Suite**: `27 passed, 0 failed` (`test-results/batch-1-smoke-test.txt`).
 
 ---
 
 ## Batch 2 Verification Evidence (`migration-batch-2-core-sb4`)
+- **JUnit 5 Tests**: `wave0-starter-template` (`4/4`), `Employee-Ratings` (`4/4`), `Employee-Details` (`4/4`).
+- **Live Mixed-Fleet Smoke Suite**: `27 passed, 0 failed` (`test-results/batch-2-smoke-test.txt`).
 
-### 1. Stack Modernizations Applied (`Employee-Ratings` & `Employee-Details`)
-- **OpenRewrite Lift**: Ran `UpgradeToJava21`, `UpgradeSpringBoot_4_0`, and `MigrateToModularStarters` (`4.0.11` / Spring Cloud `2025.1.6`).
-- **Hystrix -> Resilience4j**: Replaced `@HystrixCommand` with `@CircuitBreaker` (`resilience4j.circuitbreaker.instances.*` in `application.yml`), preserving exact SB-1.5 fallback JSON payloads (`{"id":999, "rating":"Fallback Rating"}` and `{"id":999, "name":"Fallback Name"}`).
-- **Sleuth 1.x -> Micrometer Tracing + Zipkin v1 Bridge**: Replaced `AlwaysSampler` with Micrometer `b3_multi,b3,w3c` propagation and `LegacyZipkinV1BytesMessageSender` so SB 4.0 services report spans directly into the still-frozen SB 1.5 `zipkin-server:1.18.0`.
-- **Ribbon `RestTemplate` -> `@HttpExchange` + `@LoadBalanced RestClient`**: Added `RatingClient` (`@GetExchange("/ratings/zipkin")`) in `Employee-Details` with automatic `X-B3-TraceId`, `traceparent`, and `Authorization: Bearer` header forwarding.
-- **ELK & OpenShift 4.22**: Added `logstash-logback-encoder:8.1` JSON stdout logging (`traceId`/`spanId` MDC), UBI9 `Containerfile`s, and `k8s/deployment.yaml` manifests (`/actuator/health/liveness` & `/actuator/health/readiness`).
+---
 
-### 2. JUnit 5 Coexistence Unit Tests (JDK 21)
-- `wave0-starter-template` (`CoexistenceAutoConfigurationTest`): **4 run, 0 failures** (added Zipkin v2 -> v1 span conversion test).
-- `Employee-Ratings` (`RatingServiceCoexistenceTests`): **4 run, 0 failures** (exact SB-1.5 JSON fixture diff, trailing-slash `/ratings/1/`, Resilience4j fallback, incoming Sleuth B3 trace continuation, health probes).
-- `Employee-Details` (`EmployeeDetailsCoexistenceTests`): **4 run, 0 failures** (exact SB-1.5 JSON fixture diff, `@RefreshScope` `/employees/67`, Resilience4j fallback, outbound `RestClient` emitting both `X-B3-TraceId` and `traceparent` + `Bearer` token forwarding, health probes).
+## Batch 3 Verification Evidence (`migration-batch-3-salary-zipkin-sb4`)
 
-### 3. Live 50/50 Mixed-Fleet Docker Compose Verification
-- **SB 4.0.11 / JDK 21 (`ubi9`)**: `eureka-server`, `config-server`, `employee-rating`, `employee-details`
-- **SB 1.5.7 / JDK 8 (`temurin-8`)**: `employee-salary`, `composite-service`, `zipkin-server`, `turbine-server`
+### 1. Stack Modernizations Applied (`Employee-Salaries` + `zipkin-server`)
+- **`Employee-Salaries`**:
+  - Lifted via OpenRewrite to **Spring Boot `4.0.11` / Spring Cloud `2025.1.6` / JDK 21**.
+  - Replaced `@HystrixCommand` with Resilience4j `@CircuitBreaker` (`{"id":999, "salary":"Fallback Salary"}` preserved byte-for-byte).
+  - Replaced Ribbon `LoadBalancerClient` + `RestTemplate` with Spring `@HttpExchange` (`EmployeeDetailsClient` calling `/employees/zipkin`) backed by `@LoadBalanced RestClient` with automatic `X-B3-TraceId`, `traceparent`, and `Authorization: Bearer` header forwarding.
+  - Added `logstash-logback-encoder:8.1` JSON stdout logging, UBI9 `Containerfile`, OpenShift 4.22 `k8s/deployment.yaml`, and JUnit 5 `SalaryServiceCoexistenceTests` (`4/4 PASS`).
+- **`zipkin-server` -> `openzipkin/zipkin:latest`**:
+  - Replaced discontinued embedded `@EnableZipkinServer` (`io.zipkin.java:zipkin-server:1.18.0`) with official `openzipkin/zipkin:latest` container and OpenShift 4.22 `k8s/deployment.yaml`.
+  - Switched all 3 SB 4.0 core services (`employee-rating`, `employee-details`, `employee-salary`) to native Boot 4 Zipkin v2 (`management.tracing.export.zipkin.endpoint=http://zipkin-server:9411/api/v2/spans`) while untouched SB 1.5 `composite-service` continues sending Sleuth 1.0 v1 spans (`POST /api/v1/spans`) into the same Zipkin instance.
+
+### 2. Live Mixed-Fleet Docker Compose Verification
+- **Modernized (6)**: `eureka-server`, `config-server`, `employee-rating`, `employee-details`, `employee-salary` (SB `4.0.11` / JDK 21 / `ubi9`), plus `zipkin-server` (`openzipkin/zipkin:latest`).
+- **Untouched SB 1.5.7 / JDK 8 (2)**: `composite-service` (BFF), `turbine-server`.
 - **Cross-Version Call Chains Verified**:
-  - `GET /composite/1`: SB 1.5 `composite-service` -> SB 1.5 `employee-salary` + **SB 4.0 `employee-details`** + **SB 4.0 `employee-rating`**.
-  - `GET /zipkin-test`: SB 1.5 `composite` -> SB 1.5 `salary` -> **SB 4.0 `details`** -> **SB 4.0 `rating`**, with all 4 services recording spans in SB 1.5 `zipkin-server`.
-- **End-to-End Smoke Suite (`./microservices/smoke-test.sh`)**: **`27 passed, 0 failed`** (`test-results/batch-2-smoke-test.txt`).
+  - `GET /composite/1`: SB 1.5 `composite-service` BFF discovered and aggregated **all 3 SB 4.0 / JDK 21 core services**.
+  - `GET /zipkin-test`: SB 1.5 `composite-service` (v1 span) -> SB 4.0 `employee-salary` (v2 span) -> SB 4.0 `employee-details` (v2 span) -> SB 4.0 `employee-rating` (v2 span), with all 4 services verified in `openzipkin/zipkin` (`/api/v2/services`).
+- **End-to-End Smoke Suite (`./microservices/smoke-test.sh`)**: **`27 passed, 0 failed`** (`test-results/batch-3-smoke-test.txt`).
